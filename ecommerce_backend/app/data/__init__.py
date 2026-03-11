@@ -1,3 +1,5 @@
-from .mock_data import get_user_by_id, get_orders_by_user_id
+# Data module
+# Note: Mock data is deprecated. Use database repositories instead.
+# The mock_data.py file is kept for reference only.
 
-__all__ = ["get_user_by_id", "get_orders_by_user_id"]
+__all__ = []
