@@ -9,12 +9,31 @@ TestSpec 完整测试工作流 - 从需求到归档的一站式测试流程。
    ↓ [确认继续]
 2. 需求分析 → 生成 requirements-analysis.md
    ↓ [选择测试类型]
-   ├─ 2.5 性能测试建模 → 生成 specs/perf-spec.md (可选分支)
-   │   ↓ [生成压测脚本]
-   │   2.6 性能监控与分析 → 解析压测结果，生成 perf-report.md
-   │   ↓ [继续功能测试或结束]
-   └─ 3. 编写测试点 → 生成 specs/testpoints.md
-       ↓ [确认继续]
+   ┌──────────────────────────────────────────────────┐
+   │  用户选择：功能测试 / 性能测试 / 两者都做        │
+   └──────────────────────────────────────────────────┘
+   │                          │                       │
+   │ [仅功能测试]             │ [仅性能测试]          │ [两者都做]
+   │                          │                       │
+   │                          ▼                       ▼
+   │                     P3 性能测试建模          P3 性能测试建模
+   │                     → specs/perf-spec.md     → specs/perf-spec.md
+   │                          │                       │
+   │                          ▼                       ▼
+   │                     P4 生成压测脚本          P4 生成压测脚本
+   │                     → artifacts/perf-scripts/    → artifacts/perf-scripts/
+   │                          │                       │
+   │                     [用户执行压测]          [用户执行压测]
+   │                          │                       │
+   │                          ▼                       ▼
+   │                     P5 性能监控与分析        P5 性能监控与分析
+   │                     → perf-report.md         → perf-report.md
+   │                          │                       │
+   │                          ▼                       ▼
+   │                     → 步骤 6（归档）         → 步骤 3（功能测试）
+   ▼                                                  │
+3. 编写测试点 → specs/testpoints.md  ◄────────────────┘
+   ↓ [确认继续]
 4. 生成测试用例 → 导出 Excel/XMind 到 artifacts/
    ↓ [用户执行测试并填写结果]
 5. 生成测试报告 → 生成 report.md
@@ -169,15 +188,18 @@ TestSpec 完整测试工作流 - 从需求到归档的一站式测试流程。
 > 
 > 选项：
 > - `功能测试` - 进入步骤 3（编写功能测试点）
-> - `性能测试` - 进入步骤 2.5（性能测试建模）
+> - `性能测试` - 进入步骤 P3（性能测试建模），完成后直接归档
+> - `两者都做` - 先进行性能测试建模和分析，再进入功能测试流程
 > - `暂停` - 稍后继续
 > - `修改` - 修改 requirements-analysis.md 后再继续
 
-如果选择"功能测试"，进入步骤 3。如果选择"性能测试"，进入步骤 2.5。
+如果选择"功能测试"，进入步骤 3。
+如果选择"性能测试"，进入步骤 P3，完成性能分支后跳转到步骤 6（归档）。
+如果选择"两者都做"，进入步骤 P3，完成性能分支后继续步骤 3（功能测试）。
 
 ---
 
-## 步骤 2.5：性能测试建模（可选分支）
+## 步骤 P3：性能测试建模（可选分支）
 
 **目标**：基于需求分析生成性能测试规格，将业务需求转化为可度量的负载模型
 
@@ -229,12 +251,12 @@ TestSpec 完整测试工作流 - 从需求到归档的一站式测试流程。
    - 无 OOM 或明显的内存泄漏
    ```
 
-   详细模板见：`.kilocode/skills/testspec-perf/reference/perf-spec-template.md`
+   详细模板见：`.kiro/skills/testspec-perf/reference/perf-spec-template.md`
 
 ### 输出
 
 ```
-## ✓ 步骤 2.5 完成：性能测试规格已生成
+## ✓ 步骤 P3 完成：性能测试规格已生成
 
 **文件：** testspec/changes/<name>/specs/perf-spec.md
 
@@ -249,32 +271,102 @@ TestSpec 完整测试工作流 - 从需求到归档的一站式测试流程。
 
 使用 **AskUserQuestion tool** 询问：
 
-> **步骤 2.5 已完成。**
+> **步骤 P3 已完成。**
 > 
 > 已生成性能测试规格，定义了负载模型和性能指标。
 > 
 > **下一步：生成压测脚本**
 > 
 > 选项：
-> - `生成脚本` - 生成 Locust/K6/JMeter 压测脚本
-> - `功能测试` - 进入步骤 3（编写功能测试点）
+> - `locust` - 生成 Locust 压测脚本（Python）
+> - `k6` - 生成 K6 压测脚本（JavaScript，推荐）
+> - `jmeter` - 生成 JMeter 压测脚本（JMX）
 > - `暂停` - 稍后继续
 > - `修改` - 修改 perf-spec.md 后再继续
 
-如果选择"生成脚本"，调用 testspec-perf-script 生成压测脚本到 artifacts/，然后进入步骤 2.6。
-如果选择"功能测试"，进入步骤 3。
+选择工具后，进入步骤 P4（生成压测脚本）。
 
 ---
 
-## 步骤 2.6：性能监控与分析（性能测试分支）
+## 步骤 P4：生成压测脚本（性能测试分支）
+
+**目标**：根据 perf-spec.md 生成可执行的压测脚本
+
+### 执行
+
+1. **读取性能规格**
+   - 读取 `testspec/changes/<name>/specs/perf-spec.md`
+   - 提取接口信息、负载模型、性能指标
+
+2. **调用脚本生成器**
+
+   根据用户选择的工具：
+
+   **K6（推荐）：**
+   ```bash
+   python skills/testspec-perf-script/scripts/generate_k6.py \
+     --spec-file testspec/changes/<name>/specs/perf-spec.md \
+     --output testspec/changes/<name>/artifacts/perf-scripts/load_test.js
+   ```
+
+   **Locust：**
+   ```bash
+   python skills/testspec-perf-script/scripts/generate_locust.py \
+     --spec-file testspec/changes/<name>/specs/perf-spec.md \
+     --output testspec/changes/<name>/artifacts/perf-scripts/locust_test.py
+   ```
+
+   **JMeter：**
+   ```bash
+   python skills/testspec-perf-script/scripts/generate_jmeter.py \
+     --spec-file testspec/changes/<name>/specs/perf-spec.md \
+     --output testspec/changes/<name>/artifacts/perf-scripts/test_plan.jmx
+   ```
+
+### 输出
+
+```
+## ✓ 步骤 P4 完成：压测脚本已生成
+
+**文件：** testspec/changes/<name>/artifacts/perf-scripts/
+**工具：** K6 / Locust / JMeter
+
+### 生成内容
+- 压测脚本文件
+- 包含负载模型和性能阈值
+- 可直接执行
+```
+
+### 确认继续
+
+使用 **AskUserQuestion tool** 询问：
+
+> **步骤 P4 已完成。**
+> 
+> 压测脚本已生成。请执行压测并将结果文件放到 artifacts/ 目录下。
+> 
+> **执行方式示例：**
+> - K6：`k6 run --out json=artifacts/k6-results.json load_test.js`
+> - Locust：`locust -f locust_test.py --host=http://target --csv=artifacts/locust-stats`
+> - JMeter：`jmeter -n -t test_plan.jmx -l artifacts/results.jtl`
+> 
+> **选项：**
+> - `继续` - 我已完成压测执行，进入性能分析
+> - `暂停` - 稍后继续（压测执行中）
+
+如果选择"继续"，进入步骤 P5（性能监控与分析）。
+
+---
+
+## 步骤 P5：性能监控与分析（性能测试分支）
 
 **目标**：解析压测结果，与 SLA 规格对比，生成性能分析报告
 
 ### 前置条件
 
-- 已完成步骤 2.5（性能测试建模）
-- 已生成压测脚本（可选）
-- 用户已执行压测并产生结果文件
+- 已完成步骤 P3（性能测试建模）
+- 已完成步骤 P4（生成压测脚本）
+- 用户已执行压测并将结果文件放到 artifacts/ 目录
 
 ### 执行
 
@@ -431,7 +523,7 @@ TestSpec 完整测试工作流 - 从需求到归档的一站式测试流程。
 ### 输出
 
 ```
-## ✓ 步骤 2.6 完成：性能分析报告已生成
+## ✓ 步骤 P5 完成：性能分析报告已生成
 
 **文件：** testspec/changes/<name>/perf-report.md
 **结构化数据：** testspec/changes/<name>/perf-analysis.json
@@ -448,22 +540,41 @@ TestSpec 完整测试工作流 - 从需求到归档的一站式测试流程。
 
 ### 确认继续
 
+根据步骤 2 中用户的选择决定下一步：
+
+**如果用户选择了"性能测试"（仅性能）：**
+
 使用 **AskUserQuestion tool** 询问：
 
-> **步骤 2.6 已完成。**
+> **步骤 P5 已完成。**
 > 
 > 性能分析报告已生成，质量门禁状态：[PASS/WARNING/FAIL]
 > 
-> **下一步选择：**
+> **下一步：归档**
 > 
 > 选项：
-> - `功能测试` - 进入步骤 3（编写功能测试点）
-> - `归档` - 直接归档性能测试工作（跳过功能测试）
+> - `归档` - 归档性能测试工作
 > - `暂停` - 稍后继续
 > - `修改` - 修改 perf-report.md 后再继续
 
-如果选择"功能测试"，进入步骤 3。
 如果选择"归档"，跳转到步骤 6。
+
+**如果用户选择了"两者都做"：**
+
+使用 **AskUserQuestion tool** 询问：
+
+> **步骤 P5 已完成。**
+> 
+> 性能分析报告已生成，质量门禁状态：[PASS/WARNING/FAIL]
+> 
+> **下一步：进入功能测试流程**
+> 
+> 选项：
+> - `继续` - 进入步骤 3（编写功能测试点）
+> - `暂停` - 稍后继续
+> - `修改` - 修改 perf-report.md 后再继续
+
+如果选择"继续"，进入步骤 3。
 
 ---
 
@@ -780,11 +891,11 @@ TestSpec 完整测试工作流 - 从需求到归档的一站式测试流程。
    检查以下文件是否存在：
    - `proposal.md` ✓
    - `requirements-analysis.md` ✓
-   - `specs/testpoints.md` ✓（如果执行了功能测试分支）
    - `specs/perf-spec.md` ✓（如果执行了性能测试分支）
    - `perf-report.md` ✓（如果执行了性能分析）
-   - `artifacts/*_cases.xlsx` 或 `*_cases.xmind` ✓（如果生成了测试用例）
    - `artifacts/perf-scripts/*` ✓（如果生成了压测脚本）
+   - `specs/testpoints.md` ✓（如果执行了功能测试分支）
+   - `artifacts/*_cases.xlsx` 或 `*_cases.xmind` ✓（如果生成了测试用例）
    - `report.md` ✓（如果执行了功能测试报告）
 
    如果有缺失，显示警告但允许继续。
@@ -819,13 +930,13 @@ TestSpec 完整测试工作流 - 从需求到归档的一站式测试流程。
 ### 归档内容
 - proposal.md
 - requirements-analysis.md
-- specs/testpoints.md（如有）
 - specs/perf-spec.md（如有）
 - perf-report.md（如有）
 - perf-analysis.json（如有）
+- artifacts/perf-scripts/（如有）
+- specs/testpoints.md（如有）
 - artifacts/<name>_cases.xlsx（如有）
 - artifacts/<name>_cases.xmind（如有）
-- artifacts/perf-scripts/（如有）
 - report.md（如有）
 - testcases.json（如有）
 
@@ -836,8 +947,9 @@ TestSpec 完整测试工作流 - 从需求到归档的一站式测试流程。
 **完整流程已完成：**
 1. ✓ 新建测试工作
 2. ✓ 需求分析和梳理
-2.5 ✓ 性能测试建模（如有）
-2.6 ✓ 性能监控与分析（如有）
+P3. ✓ 性能测试建模（如有）
+P4. ✓ 生成压测脚本（如有）
+P5. ✓ 性能监控与分析（如有）
 3. ✓ 编写测试点（如有）
 4. ✓ 生成测试用例（如有）
 5. ✓ 生成测试报告（如有）
@@ -853,8 +965,9 @@ TestSpec 完整测试工作流 - 从需求到归档的一站式测试流程。
 如果工作流在某个步骤暂停，可以从该步骤恢复：
 
 - **从步骤 2 开始**：`/testspec:workflow <name> --from analysis`
-- **从步骤 2.5 开始**：`/testspec:workflow <name> --from perf`
-- **从步骤 2.6 开始**：`/testspec:workflow <name> --from perf-analysis`
+- **从步骤 P3 开始**：`/testspec:workflow <name> --from perf`
+- **从步骤 P4 开始**：`/testspec:workflow <name> --from perf-script`
+- **从步骤 P5 开始**：`/testspec:workflow <name> --from perf-analysis`
 - **从步骤 3 开始**：`/testspec:workflow <name> --from points`
 - **从步骤 4 开始**：`/testspec:workflow <name> --from generate`
 - **从步骤 5 开始**：`/testspec:workflow <name> --from report`
@@ -863,8 +976,9 @@ TestSpec 完整测试工作流 - 从需求到归档的一站式测试流程。
 检测已完成的步骤：
 - 如果 `proposal.md` 存在 → 步骤 1 已完成
 - 如果 `requirements-analysis.md` 存在 → 步骤 2 已完成
-- 如果 `specs/perf-spec.md` 存在 → 步骤 2.5 已完成
-- 如果 `perf-report.md` 存在 → 步骤 2.6 已完成
+- 如果 `specs/perf-spec.md` 存在 → 步骤 P3 已完成
+- 如果 `artifacts/perf-scripts/*` 存在 → 步骤 P4 已完成
+- 如果 `perf-report.md` 存在 → 步骤 P5 已完成
 - 如果 `specs/testpoints.md` 存在 → 步骤 3 已完成
 - 如果 `artifacts/*_cases.*` 存在 → 步骤 4 已完成
 - 如果 `report.md` 存在 → 步骤 5 已完成
