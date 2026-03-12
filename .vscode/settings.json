@@ -1,0 +1,5 @@
+{
+    "openclaw.configMode": "auto",
+    "openclaw.gatewayUrl": "http://127.0.0.1:18789",
+    "openclaw.gatewayToken": "79e07540404a2ef3d3ad287f6c2f295f56a6b85667d0dde5"
+}
