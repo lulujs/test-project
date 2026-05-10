@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment & secrets
+.env
+.env.*
+ecommerce_backend/app/config/database.yaml
+
+# Testing & coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+node_modules/
+
+# AI tooling artifacts
+node_modules/
+.sisyphus/
+.opencode/
+.kilocodemodes
+
+# TestSpec / OpenSpec artifacts
+testspec/changes/*/artifacts/
+openspec/changes/*/artifacts/
